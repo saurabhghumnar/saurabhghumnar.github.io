@@ -1,0 +1,500 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Saurabh Ghumnar · Data Analyst, Power BI Developer & AI Builder</title>
+<meta name="description" content="Explore Saurabh Ghumnar's portfolio as a 3D game, or open Recruiter mode for the one-page view. Data Analyst and Power BI Developer in Austin, TX, now building AI agents at DwyerOmega.">
+<meta name="theme-color" content="#4cc9f0">
+<meta property="og:title" content="Saurabh Ghumnar · Play my portfolio">
+<meta property="og:description" content="Data Analyst · Power BI · AI agents. Explore the island or switch to Recruiter mode.">
+<link rel="preload" href="assets/fonts/lilita-one-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fonts/nunito-latin-800-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="assets/css/world.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%234cc9f0'/%3E%3Crect x='14' y='34' width='9' height='16' rx='3' fill='%23fffaf0'/%3E%3Crect x='28' y='22' width='9' height='28' rx='3' fill='%23ffd23f'/%3E%3Crect x='42' y='12' width='9' height='38' rx='3' fill='%23ff6b6b'/%3E%3C/svg%3E">
+</head>
+<body class="is-loading">
+
+<!-- 3D world -->
+<canvas id="world" aria-hidden="true"></canvas>
+
+<!-- ============ LOADING ============ -->
+<div class="loader" id="loader" role="status" aria-live="polite">
+  <div class="loader-in">
+    <div class="logo-mark"><i></i><i></i><i></i></div>
+    <p class="loader-title">Generating island…</p>
+    <div class="loader-bar"><i id="loadBar"></i></div>
+    <p class="loader-tip" id="loadTip">Tip: every number on this island ties back to the model.</p>
+  </div>
+</div>
+
+<!-- ============ TITLE / MAIN MENU ============ -->
+<div class="title" id="title" hidden>
+  <div class="title-in">
+    <p class="title-kicker">Austin, TX · Player 1</p>
+    <h1 class="title-logo"><span>Saurabh</span><span>Ghumnar</span></h1>
+    <p class="title-sub">Data Analyst · Power BI Developer · AI Builder</p>
+    <div class="title-menu">
+      <button class="btn btn-sun btn-xl" id="playBtn"><span class="ico">▶</span> Play</button>
+      <button class="btn btn-cream" id="recBtnTitle"><span class="ico">⚡</span> Recruiter mode <small>1-page view</small></button>
+      <a class="btn btn-cream" href="Saurabh_Ghumnar_Resume.pdf" download data-resume><span class="ico">📄</span> Resume PDF</a>
+    </div>
+    <p class="title-hint"><kbd>WASD</kbd> move · <kbd>Shift</kbd> sprint · <kbd>Space</kbd> jump · <kbd>E</kbd> enter · <kbd>M</kbd> map · drag to look</p>
+  </div>
+  <p class="title-nowebgl" id="noWebgl" hidden>Your browser can't run the 3D island, so Recruiter mode has everything.</p>
+</div>
+
+<!-- ============ HUD ============ -->
+<div class="hud" id="hud" hidden>
+  <div class="hud-player">
+    <img class="hud-av" id="hudAv" alt="" width="56" height="56">
+    <div class="hud-pinfo">
+      <b>Saurabh</b>
+      <span>Lvl 4 · Analyst / AI Builder</span>
+      <div class="xp"><i id="xpBar"></i><em id="xpPct">0%</em></div>
+    </div>
+  </div>
+
+  <nav class="quick" id="quick" aria-label="Quick access for recruiters">
+    <span class="quick-l">Recruiters</span>
+    <button data-open="resume"><span>📄</span>Resume</button>
+    <button data-open="exp"><span>💼</span>Experience</button>
+    <button data-open="edu"><span>🎓</span>Education</button>
+    <button data-open="skills"><span>🌳</span>Skills</button>
+    <button data-open="party"><span>✉️</span>Contact</button>
+  </nav>
+
+  <div class="hud-quest" id="questBox">
+    <button class="hud-quest-h" id="questToggle" aria-expanded="true"><span>🛣️ Career route</span><b id="zoneCount">0/14</b></button>
+    <ul id="questList"></ul>
+    <div class="hud-gems">💎 Data gems <b id="gemCount">0/12</b></div>
+  </div>
+
+  <div class="hud-mini">
+    <canvas id="minimap" width="320" height="320" aria-label="Minimap"></canvas>
+    <span class="mini-n">N</span>
+  </div>
+
+  <div class="hud-tools">
+    <button class="tool" id="mapBtn" title="Map (M)"><span>🗺️</span><small>Map</small></button>
+    <button class="tool" id="trophyBtn" title="Trophies"><span>🏆</span><small id="trCount">0/15</small></button>
+    <button class="tool" id="sndBtn" aria-pressed="false" title="Sound"><span id="sndIco">🔇</span><small>Sound</small></button>
+    <button class="tool tool-rec" id="recBtnHud" title="Recruiter mode (R)"><span>⚡</span><small>Recruiter</small></button>
+  </div>
+
+  <button class="next-pill" id="nextPill" hidden></button>
+
+  <div class="prompt" id="prompt" hidden>
+    <kbd>E</kbd><span>Enter <b id="promptName">Zone</b></span>
+  </div>
+
+  <div class="help" id="help"><kbd>WASD</kbd> move <kbd>Shift</kbd> sprint <kbd>Space</kbd> jump <kbd>E</kbd> enter <kbd>M</kbd> map · drag to look around</div>
+
+  <!-- touch controls -->
+  <div class="joy" id="joy" aria-hidden="true"><i id="joyKnob"></i></div>
+  <button class="tbtn tbtn-act" id="actBtn" hidden>Enter</button>
+  <button class="tbtn tbtn-jump" id="jumpBtn" aria-label="Jump">⤒</button>
+</div>
+
+<div class="labels" id="labels" aria-hidden="true"></div>
+<div class="toasts" id="toasts" aria-live="polite"></div>
+<div class="fade" id="fade"></div>
+
+<!-- ============ ZONE PANEL ============ -->
+<div class="panel-wrap" id="panel" hidden>
+  <div class="panel" role="dialog" aria-modal="true" aria-labelledby="panelTitle">
+    <header class="panel-h" id="panelH">
+      <span class="panel-ico" id="panelIco"></span>
+      <div><small id="panelKick"></small><h2 id="panelTitle"></h2></div>
+      <button class="xbtn" id="panelClose" aria-label="Close (Esc)">✕</button>
+    </header>
+    <div class="panel-b" id="panelBody"></div>
+    <footer class="panel-f" id="panelF" hidden><span id="panelStep"></span><button class="btn btn-sun btn-sm" id="nextStopBtn"></button></footer>
+  </div>
+</div>
+
+<!-- ============ MAP ============ -->
+<div class="panel-wrap" id="mapPanel" hidden>
+  <div class="panel panel-map" role="dialog" aria-modal="true" aria-label="World map">
+    <header class="panel-h" style="--zc:var(--sky)">
+      <span class="panel-ico">🗺️</span>
+      <div><small>Fast travel</small><h2>World map</h2></div>
+      <button class="xbtn" id="mapClose" aria-label="Close">✕</button>
+    </header>
+    <div class="panel-b map-b">
+      <div class="bigmap"><canvas id="bigmap" width="640" height="640"></canvas><div id="bigmapPins"></div></div>
+      <div class="travel" id="travelList"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ============ RECRUITER MODE + CONTENT (single source for every zone) ============ -->
+<div class="rec" id="rec" hidden>
+  <header class="rec-top">
+    <div class="rec-top-in">
+      <div class="rec-id"><img id="recAv" alt="" width="44" height="44"><div><b>Saurabh Ghumnar</b><span>Recruiter mode</span></div></div>
+      <nav class="rec-nav" aria-label="Sections">
+        <a href="#z-exp">Experience</a><a href="#z-edu">Education</a><a href="#z-skills">Skills</a><a href="#z-lab">AI work</a><a href="#z-quests">Power BI</a><a href="#z-boss">Automation</a><a href="#z-loot">Projects</a><a href="#z-party">Contact</a>
+      </nav>
+      <button class="btn btn-sun btn-sm" id="recPlay">▶ Play the game</button>
+    </div>
+  </header>
+
+  <main class="rec-main">
+    <section class="rec-hero">
+      <p class="kick">Austin, TX · 4+ years · Open to Data Analyst roles</p>
+      <h1>Saurabh Ghumnar</h1>
+      <p class="lead">Data Analyst and Power BI Developer who now builds AI agents. At DwyerOmega I own the Power BI suite 60+ leaders use every month, turned a three-day month-end into four hours, and joined the AI team to build agents like the Quote Follow-Up Agent.</p>
+      <div class="rec-cta">
+        <a class="btn btn-sun" href="Saurabh_Ghumnar_Resume.pdf" download data-resume>📄 Download resume</a>
+        <a class="btn btn-cream" href="mailto:saurabhghumnar@gmail.com">✉️ Email me</a>
+        <a class="btn btn-cream" href="https://www.linkedin.com/in/saurabhghumnar12" target="_blank" rel="noopener">in LinkedIn</a>
+      </div>
+      <ul class="facts">
+        <li><b>60+</b><span>leaders use my Power BI suite</span></li>
+        <li><b>3 days → 4 h</b><span>month-end, automated</span></li>
+        <li><b>~200 h/mo</b><span>saved with Claude skills</span></li>
+        <li><b>4.0 GPA</b><span>M.S., UIUC</span></li>
+      </ul>
+    </section>
+
+    <!-- HQ / character -->
+    <section class="zone" id="z-hq" data-zone="hq">
+      <div class="zhead"><span>🏠</span><h2>About me</h2></div>
+      <div class="zbody">
+        <div class="hq">
+          <div class="hq-card">
+            <img class="hq-av" id="hqAv" alt="Saurabh's game avatar" width="120" height="120">
+            <div>
+              <p class="tag t-grape">Player 1 · Austin, TX</p>
+              <h3>Saurabh Ghumnar</h3>
+              <dl class="hq-dl">
+                <dt>Class</dt><dd>Data Analyst · Power BI Developer · AI Builder</dd>
+                <dt>Guild</dt><dd>DwyerOmega · AI team (from Commercial Excellence)</dd>
+                <dt>Playtime</dt><dd>4+ years · M.S. UIUC (4.0) · CAPM</dd>
+              </dl>
+            </div>
+          </div>
+          <p class="hq-bio">I build the reporting leaders run the business on, then automate the work around it. At DwyerOmega that means eight Power BI reports for 60+ leaders across 15 brands and 11 regions, a month-end that went from three days to four hours, and now AI agents on the company's AI team.</p>
+          <div class="stats" id="stats">
+            <div class="stat" style="--c:var(--sun)"><span>Power BI</span><div class="sbar"><i data-w="96"></i></div><b>96</b></div>
+            <div class="stat" style="--c:var(--sun)"><span>DAX</span><div class="sbar"><i data-w="92"></i></div><b>92</b></div>
+            <div class="stat" style="--c:var(--sky)"><span>SQL</span><div class="sbar"><i data-w="90"></i></div><b>90</b></div>
+            <div class="stat" style="--c:var(--sky)"><span>Python</span><div class="sbar"><i data-w="88"></i></div><b>88</b></div>
+            <div class="stat" style="--c:var(--mint)"><span>Automation</span><div class="sbar"><i data-w="92"></i></div><b>92</b></div>
+            <div class="stat" style="--c:var(--grape)"><span>AI agents</span><div class="sbar"><i data-w="88"></i></div><b>88</b></div>
+          </div>
+          <div class="hq-cta"><button class="btn btn-sun btn-sm" data-open="resume">📄 Resume</button><button class="btn btn-cream btn-sm" data-open="exp">💼 Experience</button><button class="btn btn-cream btn-sm" data-open="edu">🎓 Education</button></div>
+          <div class="abil">
+            <div><b class="tag t-mint">Passive</b><p>Single source of truth: every number ties back to the semantic model.</p></div>
+            <div><b class="tag t-sun">Active</b><p>Month-end automation: three days of manual work becomes four hours.</p></div>
+            <div><b class="tag t-grape">Ultimate</b><p>AI agents with a human in the loop: the model drafts, a person approves.</p></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- EXPERIENCE -->
+    <section class="zone" id="z-exp" data-zone="exp">
+      <div class="zhead"><span>💼</span><h2>Experience</h2></div>
+      <div class="zbody">
+        <div class="cv-top"><p class="zintro">4+ years in analytics, BI and AI. Most recent first.</p><a class="btn btn-sun btn-sm" href="Saurabh_Ghumnar_Resume.pdf" download data-resume>📄 Download resume</a></div>
+        <ol class="timeline">
+          <li class="job" data-k="dwyer">
+            <div class="job-logo"><img src="images/dwyeromega.png" alt="DwyerOmega"></div>
+            <div class="job-b">
+              <div class="job-h"><div><h3>Data Science Engineer</h3><p class="job-co">DwyerOmega · AI team &amp; Commercial Excellence</p></div><div class="job-when"><b>Sep 2025 – Present</b><span>Austin, TX</span></div></div>
+              <ul>
+                <li>Now on the AI team: co-own the Quote Follow-Up Agent and own the AI automation of the Monthly Business Review.</li>
+                <li>Lead commercial analytics and Power BI reporting for 15 brands and 11 regions; 60+ leaders, including the President and Chief Product Officer, use the suite.</li>
+                <li>Own DAX measure definitions across the suite on SAP-fed semantic models.</li>
+                <li>Automated the Monthly Business Review end to end: 3 days to 4 hours for ~65 recipients, with ~1M orders rows (~$100M) reconciled every month.</li>
+                <li>Set up Claude with Power BI connectivity and built skills and plugins behind ~200 saved hours a month; building 5+ AI applications on Lovable and the Claude API.</li>
+              </ul>
+              <ul class="chips"><li>Power BI</li><li>DAX</li><li>Python</li><li>SQL</li><li>Claude API</li><li>Agentic workflows</li></ul>
+            </div>
+          </li>
+          <li class="job" data-k="gies">
+            <div class="job-logo"><img src="images/giesuiuc.png" alt="Gies College of Business"></div>
+            <div class="job-b">
+              <div class="job-h"><div><h3>Course Assistant</h3><p class="job-co">Gies College of Business, UIUC</p></div><div class="job-when"><b>Sep 2025 – Present</b><span>Champaign, IL</span></div></div>
+              <ul><li>Support MBA coursework in analytics, project management, operations and finance.</li></ul>
+            </div>
+          </li>
+          <li class="job" data-k="qstn">
+            <div class="job-logo"><img src="images/qstn.png" alt="QSTN"></div>
+            <div class="job-b">
+              <div class="job-h"><div><h3>Data Analyst (Business Practicum)</h3><p class="job-co">QSTN LLC</p></div><div class="job-when"><b>May 2025 – Aug 2025</b><span>Champaign, IL</span></div></div>
+              <ul>
+                <li>Increased user sign-ups 37% and engagement 40% through Python behavioral analysis and A/B tests across 3 channels.</li>
+                <li>Improved retention 52% with predictive segmentation models and Power BI dashboards that brought launch forward 3 weeks.</li>
+              </ul>
+              <ul class="chips"><li>Python</li><li>A/B testing</li><li>Segmentation</li><li>Power BI</li></ul>
+            </div>
+          </li>
+          <li class="job" data-k="persistent">
+            <div class="job-logo"><img src="images/persi.png" alt="Persistent Systems"></div>
+            <div class="job-b">
+              <div class="job-h"><div><h3>Senior Analyst</h3><p class="job-co">Persistent Systems · promoted from Software Engineer and Data Analyst</p></div><div class="job-when"><b>May 2021 – May 2024</b><span>Pune, India</span></div></div>
+              <ul>
+                <li>Improved customer retention from 82% to 94% through SQL/Python churn analysis and Tableau at-risk dashboards.</li>
+                <li>Reduced support-case backlog 93% with predictive maintenance models and real-time monitoring dashboards.</li>
+                <li>Raised customer satisfaction 25% through feedback analytics and automated sentiment dashboards for leadership.</li>
+              </ul>
+              <ul class="chips"><li>SQL</li><li>Python</li><li>Tableau</li><li>Predictive models</li></ul>
+            </div>
+          </li>
+        </ol>
+      </div>
+    </section>
+
+    <!-- EDUCATION -->
+    <section class="zone" id="z-edu" data-zone="edu">
+      <div class="zhead"><span>🎓</span><h2>Education &amp; certifications</h2></div>
+      <div class="zbody">
+        <div class="edu">
+          <article class="school" data-k="uiuc">
+            <div class="job-logo"><img src="images/uiuc.png" alt="University of Illinois"></div>
+            <div class="job-b">
+              <div class="job-h"><div><h3>M.S. Technology Management (STEM)</h3><p class="job-co">University of Illinois Urbana-Champaign · Business Data Analytics</p></div><div class="job-when"><b>Aug 2025</b><span>Champaign, IL</span></div></div>
+              <p class="gpa"><b>GPA 4.00</b> / 4.00</p>
+              <ul class="chips"><li>Data science &amp; analytics</li><li>Big data infrastructure</li><li>Business intelligence</li><li>Data storytelling</li><li>Project management</li></ul>
+            </div>
+          </article>
+          <article class="school" data-k="sppu">
+            <div class="job-logo"><img src="images/sppu.png" alt="Savitribai Phule Pune University"></div>
+            <div class="job-b">
+              <div class="job-h"><div><h3>B.E. Computer Engineering</h3><p class="job-co">Savitribai Phule Pune University</p></div><div class="job-when"><b>May 2021</b><span>Pune, India</span></div></div>
+              <p class="gpa"><b>GPA 3.74</b> / 4.00</p>
+              <ul><li>President of the college entrepreneurship cell, 2018 – 2020.</li></ul>
+            </div>
+          </article>
+        </div>
+        <h3 class="sub-h">Certifications</h3>
+        <div class="cert-grid">
+          <div class="cert"><span>🏅</span><b>CAPM</b><small>Project Management Institute</small></div>
+          <div class="cert"><span>🤖</span><b>Google AI Essentials</b><small>Google</small></div>
+          <div class="cert"><span>❄️</span><b>FinOps for Snowflake</b><small>Snowflake</small></div>
+          <div class="cert"><span>☁️</span><b>Azure Fundamentals</b><small>Microsoft</small></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- AI LAB (new) -->
+    <section class="zone" id="z-lab" data-zone="lab">
+      <div class="zhead"><span>🧪</span><h2>AI &amp; automation</h2></div>
+      <div class="zbody">
+        <p class="zintro">My current main quest. On DwyerOmega's AI team I own agents and AI pipelines that take repetitive commercial work off people's plates. Each one keeps a person in charge of the final call.</p>
+        <div class="cards">
+          <article class="card c-grape">
+            <div class="card-top"><span class="tag t-grape">Co-owner · AI team</span><span class="ic">📨</span></div>
+            <h3>Quote Follow-Up Agent</h3>
+            <p>An AI agent for the open-quote pipeline. It flags which open quotes need attention, drafts the follow-up for each, and sends the drafts to the sales manager for sign-off before anything goes out.</p>
+            <ul class="chips"><li>Agentic workflow</li><li>Human-in-the-loop</li><li>Claude API</li></ul>
+          </article>
+          <article class="card c-sun">
+            <div class="card-top"><span class="tag t-sun">Owner · AI team</span><span class="ic">📊</span></div>
+            <h3>MBR AI automation</h3>
+            <p>Takes the month-end pipeline further: fact bases with reconciliation gates, written analysis where every claim cites a checked number, then regional HTML packs and decks. Now moving onto the company's enterprise data warehouse as the single source of truth.</p>
+            <ul class="chips"><li>Python</li><li>Power BI</li><li>LLM narratives</li></ul>
+          </article>
+          <article class="card c-sky">
+            <div class="card-top"><span class="tag t-sky">Built</span><span class="ic">🧠</span></div>
+            <h3>Claude for analytics</h3>
+            <p>Connected Claude to Power BI for the analytics team and built custom skills and plugins for recurring analysis: SKU performance, customer migration, segmentation. About 200 hours a month back across five analysts.</p>
+            <ul class="chips"><li>Claude Code</li><li>Skills &amp; plugins</li><li>MCP</li></ul>
+          </article>
+          <article class="card c-mint">
+            <div class="card-top"><span class="tag t-mint">In development</span><span class="ic">🔎</span></div>
+            <h3>Product assistant</h3>
+            <p>Answers application-fit and SKU questions for sales owners across a 700K-item catalog. One of 5+ AI applications I'm building on Lovable and the Claude API.</p>
+            <ul class="chips"><li>Lovable</li><li>Claude API</li><li>RAG over catalog</li></ul>
+          </article>
+          <article class="card c-coral">
+            <div class="card-top"><span class="tag t-coral">Designed</span><span class="ic">🚦</span></div>
+            <h3>Credit-hold detection</h3>
+            <p>Rules-based detection that flags at-risk accounts and routes holds to the right approver instead of a shared inbox.</p>
+            <ul class="chips"><li>Rules engine</li><li>Approval routing</li></ul>
+          </article>
+          <article class="card c-pink">
+            <div class="card-top"><span class="tag t-pink">Built</span><span class="ic">🧩</span></div>
+            <h3>Customer mastering engine</h3>
+            <p>Entity-resolution pipeline that rolls duplicate customer records across regions into one master customer, using exact and tiered fuzzy matching with QA checks.</p>
+            <ul class="chips"><li>Python</li><li>Fuzzy matching</li><li>Data quality</li></ul>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- QUESTS / reporting suite -->
+    <section class="zone" id="z-quests" data-zone="quests">
+      <div class="zhead"><span>🏗️</span><h2>The Power BI reporting suite</h2></div>
+      <div class="zbody">
+        <p class="zintro">Eight reports, each a cleared level with its own players and the question it answers. Filter by audience, then pick a level.</p>
+        <div class="filters" role="group" aria-label="Filter reports">
+          <button class="chip-btn" aria-pressed="true" data-f="all">All</button>
+          <button class="chip-btn" aria-pressed="false" data-f="exec">Executive</button>
+          <button class="chip-btn" aria-pressed="false" data-f="product">Product</button>
+          <button class="chip-btn" aria-pressed="false" data-f="sales">Sales</button>
+          <button class="chip-btn" aria-pressed="false" data-f="ecom">E-commerce</button>
+        </div>
+        <div class="levels" id="levels"></div>
+        <div class="lvl-detail" id="lvlDetail" hidden></div>
+      </div>
+    </section>
+
+    <!-- BOSS -->
+    <section class="zone" id="z-boss" data-zone="boss">
+      <div class="zhead"><span>👾</span><h2>Boss fight: the Three-Day Month-End</h2></div>
+      <div class="zbody">
+        <p class="zintro">Every month it showed up with 72 hours of manual exporting, cleaning and pasting for three regions and eleven sub-regions. Use the pipeline's moves to take it down.</p>
+        <div class="arena" id="arena">
+          <div class="boss-stage">
+            <div class="boss" id="bossSprite" aria-hidden="true">
+              <svg viewBox="0 0 200 200"><defs><radialGradient id="bg1" cx="40%" cy="35%"><stop offset="0" stop-color="#b79cff"/><stop offset="1" stop-color="#5a33d6"/></radialGradient></defs>
+                <path d="M40 60 L28 20 L66 46 Z M160 60 L172 20 L134 46 Z" fill="#ff6b6b" stroke="#1d2340" stroke-width="6" stroke-linejoin="round"/>
+                <circle cx="100" cy="108" r="78" fill="url(#bg1)" stroke="#1d2340" stroke-width="7"/>
+                <circle cx="100" cy="112" r="44" fill="#fffaf0" stroke="#1d2340" stroke-width="6"/>
+                <g stroke="#1d2340" stroke-width="6" stroke-linecap="round"><line x1="100" y1="112" x2="100" y2="82" class="hand-m"/><line x1="100" y1="112" x2="122" y2="120"/></g>
+                <circle cx="70" cy="62" r="11" fill="#fff" stroke="#1d2340" stroke-width="5"/><circle cx="130" cy="62" r="11" fill="#fff" stroke="#1d2340" stroke-width="5"/><circle cx="72" cy="64" r="5" fill="#1d2340"/><circle cx="128" cy="64" r="5" fill="#1d2340"/>
+                <text x="100" y="172" text-anchor="middle" font-family="Lilita One, sans-serif" font-size="20" fill="#fffaf0">72h</text>
+              </svg>
+              <span class="dmgs" id="dmgs"></span>
+            </div>
+            <div class="boss-hp">
+              <div class="boss-name"><b>The Three-Day Month-End</b><span id="bossState">Encounter</span></div>
+              <div class="hp" id="hp"><i></i><em id="hpTxt">72h / 72h</em></div>
+            </div>
+          </div>
+          <div class="moves" id="moves">
+            <button class="move" data-d="14"><kbd>1</kbd><span><b>Pull from the model</b>Everything comes from the same governed semantic model the reports run on.</span><em>−14h</em></button>
+            <button class="move" data-d="16"><kbd>2</kbd><span><b>Run the DAX query set</b>Python executes every view for every region. No manual exports.</span><em>−16h</em></button>
+            <button class="move" data-d="8"><kbd>3</kbd><span><b>Reconciliation gates</b>Every total ties to the model, or the run stops and says where.</span><em>−8h</em></button>
+            <button class="move" data-d="12"><kbd>4</kbd><span><b>Generate workbooks</b>Excel packs for AMER, EMEA, APAC and eleven sub-regions, by script.</span><em>−12h</em></button>
+            <button class="move" data-d="12"><kbd>5</kbd><span><b>Build decks and packs</b>PowerPoint from the MBR template; HTML packs with fact-checked narratives.</span><em>−12h</em></button>
+            <button class="move" data-d="6"><kbd>6</kbd><span><b>Publish to SharePoint</b>About 65 people get the pack. Time goes into reading it, not assembling it.</span><em>−6h</em></button>
+          </div>
+          <div class="arena-foot">
+            <button class="btn btn-grape btn-sm" id="autoBtn">Auto-battle</button>
+            <button class="btn btn-cream btn-sm" id="resetBtn">Reset</button>
+            <p class="log" id="log" aria-live="polite">A wild MONTH-END appears. Pick a move.</p>
+          </div>
+          <p class="arena-note">Same combo also beat the monthly orders mapping: ~1M rows (~$100M) reconciled, 3 days → 4 hours.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- SKILLS -->
+    <section class="zone" id="z-skills" data-zone="skills">
+      <div class="zhead"><span>🌳</span><h2>Skill tree</h2></div>
+      <div class="zbody">
+        <p class="zintro">Three branches from one root. Tap a node to see where it was unlocked.</p>
+        <div class="tree" id="tree"></div>
+        <p class="node-info" id="nodeInfo">Select a skill to inspect it.</p>
+        <p class="certs-note">Certifications are listed under <button class="linkbtn" data-open="edu">Education</button>.</p>
+      </div>
+    </section>
+
+    <!-- LOOT -->
+    <section class="zone" id="z-loot" data-zone="loot">
+      <div class="zhead"><span>💰</span><h2>Projects (loot vault)</h2></div>
+      <div class="zbody">
+        <p class="zintro">Independent and graduate work, sorted by rarity. Open an item for the full write-up.</p>
+        <div class="loot">
+          <a class="item r-epic" href="https://github.com/saurabhghumnar/projects/blob/main/FinOps%20using%20Sigma%20and%20Snowflake.pdf" target="_blank" rel="noopener" data-loot><div class="item-img"><img src="images/snow.png" alt="Snowflake FinOps" loading="lazy"><span class="rar">Epic</span></div><h3>Snowflake FinOps blade</h3><p>Migrated a retail pipeline to Snowflake: rightsizing, auto-suspend, tiered cold data, showback dashboards.</p></a>
+          <a class="item r-epic" href="https://github.com/saurabhghumnar/projects/blob/main/Diagnosis%20Healthcare%20App.pdf" target="_blank" rel="noopener" data-loot><div class="item-img"><img src="images/app.jpg" alt="Healthcare app" loading="lazy"><span class="rar">Epic</span></div><h3>Triage app blueprint</h3><p>AI-assisted symptom triage product plan: feasibility, cost-benefit, risk matrix, HIPAA.</p></a>
+          <a class="item r-rare" href="https://github.com/saurabhghumnar/projects/blob/main/Why%20Snowflake.pdf" target="_blank" rel="noopener" data-loot><div class="item-img"><img src="images/sigma.png" alt="FinOps in Sigma" loading="lazy"><span class="rar">Rare</span></div><h3>Sigma cost lens</h3><p>Warehouse diagnosis, auto-suspend tuning and real-time credit tracking.</p></a>
+          <a class="item r-rare" href="https://github.com/saurabhghumnar/projects/blob/main/Airbnb%20Insights%20with%20AWS%20Data%20Pipeline.pdf" target="_blank" rel="noopener" data-loot><div class="item-img"><img src="images/airbnb.png" alt="Airbnb on AWS" loading="lazy"><span class="rar">Rare</span></div><h3>AWS pipeline compass</h3><p>Lambda + Glue ingestion, Athena at scale, EMR models on Airbnb listings and reviews.</p></a>
+          <a class="item r-rare" href="https://public.tableau.com/app/profile/saurabh.ghumnar/vizzes" target="_blank" rel="noopener" data-loot><div class="item-img"><img src="images/tableau.jpg" alt="Tableau Public" loading="lazy"><span class="rar">Rare</span></div><h3>Tableau storyteller</h3><p>Public dashboards, including a competitor comparison that found where a store was losing on feedback.</p></a>
+          <a class="item r-com" href="https://github.com/saurabhghumnar/projects/blob/main/MARKET%20BASKET%20ANALYSIS.pdf" target="_blank" rel="noopener" data-loot><div class="item-img"><img src="images/MBA.png" alt="Market basket analysis" loading="lazy"><span class="rar">Common</span></div><h3>Apriori basket</h3><p>Association-rule mining to find what sells together for placement and promotions.</p></a>
+          <a class="item r-com" href="https://github.com/saurabhghumnar/projects/blob/main/Air%20Pollution%20Project.pdf" target="_blank" rel="noopener" data-loot><div class="item-img"><img src="images/air.jpeg" alt="Air quality analysis" loading="lazy"><span class="rar">Common</span></div><h3>LA air-quality scanner</h3><p>Python modeling and sensitivity analysis of what drives pollution in Los Angeles.</p></a>
+          <a class="item r-com" href="https://github.com/saurabhghumnar/projects/blob/main/MarkeTechs%20Marketing%20Plan%20for%20JellO.pdf" target="_blank" rel="noopener" data-loot><div class="item-img"><img src="images/jello.png" alt="Jell-O marketing plan" loading="lazy"><span class="rar">Common</span></div><h3>Jell-O launch scroll</h3><p>Survey design, analysis and a launch strategy for a new Jell-O product line.</p></a>
+          <a class="item r-com" href="https://github.com/saurabhghumnar/projects/blob/main/Blackberry%20Downfall%20Analysed.pdf" target="_blank" rel="noopener" data-loot><div class="item-img"><img src="images/blackberry.png" alt="BlackBerry case" loading="lazy"><span class="rar">Common</span></div><h3>BlackBerry post-mortem</h3><p>Why the enterprise-only focus lost the market, and the two-phase plan that could have saved it.</p></a>
+          <a class="item r-com" href="https://github.com/saurabhghumnar/projects/blob/main/Zomato%20Competitive%20Strategy.pdf" target="_blank" rel="noopener" data-loot><div class="item-img"><img src="images/zomato.png" alt="Zomato case" loading="lazy"><span class="rar">Common</span></div><h3>Zomato strategy map</h3><p>Porter's forces and value-chain analysis of Zomato's IPO position.</p></a>
+          <a class="item r-com" href="https://github.com/saurabhghumnar/projects/blob/main/Disruptive%20Innovation.pdf" target="_blank" rel="noopener" data-loot><div class="item-img"><img src="images/dropbox.png" alt="Dropbox case" loading="lazy"><span class="rar">Common</span></div><h3>Dropbox disruption codex</h3><p>How Dropbox reset cloud-storage expectations, through disruptive-innovation theory.</p></a>
+        </div>
+      </div>
+    </section>
+
+    <!-- ARCADE -->
+    <section class="zone rec-hide" id="z-arcade" data-zone="arcade">
+      <div class="zhead"><span>🕹️</span><h2>Arcade: Reconcile Rush</h2></div>
+      <div class="zbody">
+        <p class="zintro">Thirty seconds. Catch numbers that tie to the model, dodge the ones that don't, grab golden budget lines. Mouse, touch or arrow keys.</p>
+        <div class="arcade">
+          <div class="arc-bar"><span>Score <b id="gScore">0</b></span><span>Time <b id="gTime">30</b></span><span>Best <b id="gBest">0</b></span></div>
+          <div class="arc-stage">
+            <canvas id="gc" width="960" height="460" aria-label="Reconcile Rush mini-game"></canvas>
+            <div class="arc-ov" id="gOv"><div><h3 id="gTitle">Reconcile Rush</h3><p id="gMsg">Green tied numbers +10 · red untied −15 · gold budget lines +30. Score 500 for an achievement.</p><button class="btn btn-sun" id="gStart">Start</button></div></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TROPHIES -->
+    <section class="zone rec-hide" id="z-trophies" data-zone="trophies">
+      <div class="zhead"><span>🏆</span><h2>Trophy hall</h2></div>
+      <div class="zbody">
+        <p class="zintro">Some unlock by exploring, some by playing. Two are secret.</p>
+        <div class="trophies" id="trophyGrid"></div>
+      </div>
+    </section>
+
+    <!-- PARTY / contact -->
+    <section class="zone" id="z-party" data-zone="party">
+      <div class="zhead"><span>🔥</span><h2>Join my party</h2></div>
+      <div class="zbody">
+        <p class="zintro">Hiring for analytics, automation, AI, or a role where the three meet? I'm in Austin, Texas and reply within a day.</p>
+        <div class="party">
+          <div class="links">
+            <a href="mailto:saurabhghumnar@gmail.com"><span>✉️</span><div><b>saurabhghumnar@gmail.com</b><small>Email · fastest</small></div></a>
+            <a href="https://www.linkedin.com/in/saurabhghumnar12" target="_blank" rel="noopener"><span>💼</span><div><b>linkedin.com/in/saurabhghumnar12</b><small>LinkedIn</small></div></a>
+            <a href="https://github.com/saurabhghumnar" target="_blank" rel="noopener"><span>🐙</span><div><b>github.com/saurabhghumnar</b><small>GitHub</small></div></a>
+            <a href="https://calendly.com/saurabh1213-sg" target="_blank" rel="noopener"><span>📅</span><div><b>Book a 20-minute call</b><small>Calendly</small></div></a>
+            <a href="Saurabh_Ghumnar_Resume.pdf" download data-resume><span>📄</span><div><b>Download resume</b><small>PDF · 1 page</small></div></a>
+          </div>
+          <form class="form" id="contactForm" action="https://formspree.io/f/movjkbyk" method="POST">
+            <h3>Send an invite</h3>
+            <div class="row"><input type="text" name="name" placeholder="Your name" required aria-label="Your name"><input type="email" name="email" placeholder="Your email" required aria-label="Your email"></div>
+            <input type="text" name="subject" placeholder="Subject" required aria-label="Subject">
+            <textarea name="message" placeholder="Your message" required aria-label="Message"></textarea>
+            <button class="btn btn-sun" type="submit">Send invite</button>
+            <p class="status" id="formStatus" aria-live="polite"></p>
+          </form>
+        </div>
+      </div>
+    </section>
+
+    <!-- RESUME (in-game viewer) -->
+    <section class="zone rec-hide" id="z-resume" data-zone="resume">
+      <div class="zhead"><span>📄</span><h2>Resume</h2></div>
+      <div class="zbody">
+        <div class="resume">
+          <div class="resume-side">
+            <h3>Saurabh Ghumnar</h3>
+            <p>Data Analyst · Power BI Developer · AI Builder<br>Austin, TX · <a href="mailto:saurabhghumnar@gmail.com">saurabhghumnar@gmail.com</a></p>
+            <div class="resume-btns">
+              <a class="btn btn-sun" href="Saurabh_Ghumnar_Resume.pdf" download data-resume>⬇ Download PDF</a>
+              <a class="btn btn-cream btn-sm" href="Saurabh_Ghumnar_Resume.pdf" target="_blank" rel="noopener" data-resume>Open in new tab ↗</a>
+            </div>
+            <ul class="resume-facts">
+              <li><b>Now</b>Data Science Engineer, DwyerOmega (AI team)</li>
+              <li><b>Experience</b>4+ years: DwyerOmega, QSTN, Persistent Systems</li>
+              <li><b>Education</b>M.S. Technology Management, UIUC (4.0)</li>
+              <li><b>Core</b>Power BI, DAX, SQL, Python, Claude API</li>
+              <li><b>Certs</b>CAPM, Google AI Essentials, FinOps for Snowflake, Azure Fundamentals</li>
+            </ul>
+            <div class="resume-jump"><button class="btn btn-cream btn-sm" data-open="exp">💼 Experience</button><button class="btn btn-cream btn-sm" data-open="edu">🎓 Education</button><button class="btn btn-cream btn-sm" data-open="party">✉️ Contact</button></div>
+          </div>
+          <div class="resume-view"><iframe id="resumeFrame" title="Resume PDF preview"></iframe></div>
+        </div>
+      </div>
+    </section>
+
+    <footer class="rec-foot">© <span id="yr"></span> Saurabh Ghumnar · Austin, TX · No cookies, no tracking. Built with Three.js.</footer>
+  </main>
+</div>
+
+<script type="module" src="assets/js/main.js"></script>
+</body>
+</html>
